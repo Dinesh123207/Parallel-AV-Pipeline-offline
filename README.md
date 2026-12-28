@@ -1,7 +1,15 @@
-# Tauri + React + Typescript
+# Parallel AV Pipeline (Offline)
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+Offline desktop application prototype built with **Tauri**, **React**, **TypeScript**, **Tailwind CSS**, and **Vite**.
 
-## Recommended IDE Setup
+## Structure
+- `src/` — React + TypeScript frontend
+- `src-tauri/` — Tauri native Rust shell
+- `OFFLINE AV PIPELINE ANTIVIRUS.pdf` — project design documentation
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+## Development
+```bash
+npm install
+npm run dev
+```
+Use `npm run tauri dev` / `npm run tauri build` (with Rust & Tauri CLI installed) to run or package the desktop app.
