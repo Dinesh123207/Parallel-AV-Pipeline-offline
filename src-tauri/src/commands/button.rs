@@ -27,7 +27,12 @@ pub fn exec_command(command: String) -> Result<String, String> {
                 let result = String::from_utf8_lossy(&output.stdout).to_string();
                 Ok(result)
             } else {
-                let error = String::from_utf8_lossy(&output.stdout).to_string();
+                let stderr = String::from_utf8_lossy(&output.stderr).to_string();
+                let error = if stderr.trim().is_empty() {
+                    String::from_utf8_lossy(&output.stdout).to_string()
+                } else {
+                    stderr
+                };
                 Err(error)
             }
         }
@@ -72,10 +77,10 @@ pub fn parse_logs(
     // let clam_av_logs: ClamAVScanType =
     //     logs_parser::clam_av_parser(&results[2].as_ref().unwrap_or(&"".to_string()));
     // (defender_logs, eset_logs, clam_av_logs)
-    let defender_logs = logs_parser::windows_df_parser(&results[0]);
-    let eset_logs = logs_parser::eset_parser(&results[1]);
-    let clam_av_logs = logs_parser::clam_av_parser(&results[2]);
-    let kaspersky_logs = logs_parser::kaspersky_parser(&results[3]);
+    let defender_logs = logs_parser::windows_df_parser(results.get(0).map(String::as_str).unwrap_or(""));
+    let eset_logs = logs_parser::eset_parser(results.get(1).map(String::as_str).unwrap_or(""));
+    let clam_av_logs = logs_parser::clam_av_parser(results.get(2).map(String::as_str).unwrap_or(""));
+    let kaspersky_logs = logs_parser::kaspersky_parser(results.get(3).map(String::as_str).unwrap_or(""));
 
     // eprintln!("defender_logs: {:?}", defender_logs);
     // eprintln!("eset_logs: {:?}", eset_logs);

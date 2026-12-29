@@ -1,5 +1,6 @@
 use audit0::commands::button::scan;
 use audit0::share_state::CLIENTS;
+use audit0::utils::constants::vbox_credentials;
 use futures::StreamExt;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
@@ -248,28 +249,41 @@ pub async fn get_absolute_path(directory: String, app_handle: AppHandle) -> Resu
                             // }
 
 
-                            app_handle.emit_all("scan_started", serde_json::json!({ "uuid": uuid })).unwrap();
+                            if let Err(err) = app_handle.emit_all("scan_started", serde_json::json!({ "uuid": uuid })) {
+                                eprintln!("Failed to emit scan_started: {}", err);
+                            }
 
-                            // run scan
+                            let (vbox_user, vbox_password) = match vbox_credentials() {
+                                Ok(creds) => creds,
+                                Err(err) => {
+                                    eprintln!("Missing VM credentials: {}", err);
+                                    return Err(err);
+                                }
+                            };
+
                             // Append the change directory path to the AV commands
                             let av_commands = vec![
-                                r"VBoxManage guestcontrol Win1 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd /c MpCmdRun.exe -Scan -ScanType 3  -DisableRemediation -File \\VBOXSVR\share",
-                                r"VBoxManage guestcontrol Win3 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd /c ecls.exe \\VBOXSVR\share",
-                                r"VBoxManage guestcontrol Win2 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd /c clamscan.exe --recursive \\VBOXSVR\share",
+                                format!(
+                                    "VBoxManage guestcontrol Win1 run --username {} --password {} --exe cmd.exe -- cmd /c MpCmdRun.exe -Scan -ScanType 3 -DisableRemediation -File \\\\VBOXSVR\\share\\{}",
+                                    vbox_user, vbox_password, uuid
+                                ),
+                                format!(
+                                    "VBoxManage guestcontrol Win3 run --username {} --password {} --exe cmd.exe -- cmd /c ecls.exe \\\\VBOXSVR\\share\\{}",
+                                    vbox_user, vbox_password, uuid
+                                ),
+                                format!(
+                                    "VBoxManage guestcontrol Win2 run --username {} --password {} --exe cmd.exe -- cmd /c clamscan.exe --recursive \\\\VBOXSVR\\share\\{}",
+                                    vbox_user, vbox_password, uuid
+                                ),
                             ];
-                            let av_commands = av_commands
-                                .iter()
-                                .map(|cmd| format!("{}\\{}", cmd, uuid))
-                                .collect::<Vec<String>>();
 
                             println!("Scanning with AV commands: {:?}", av_commands);
-                            // Run the scan function asynchronously
                             match scan(av_commands, false).await {
                                 Ok(final_results) => {
-                                    // Simulate broadcasting the `scan_complete` event
-                                    eprintln!("result: {:?}", final_results);
-                                    
-                                    app_handle.emit_all("scan_completed", serde_json::json!({ "timestamp": final_results[3] })).unwrap();
+                                    let timestamp = final_results.get(3).cloned().unwrap_or_default();
+                                    if let Err(err) = app_handle.emit_all("scan_completed", serde_json::json!({ "timestamp": timestamp })) {
+                                        eprintln!("Failed to emit scan_completed: {}", err);
+                                    }
 
                                     for result in final_results {
                                         println!("{}", result);
