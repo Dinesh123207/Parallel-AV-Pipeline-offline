@@ -19,8 +19,8 @@ import { generateReport } from "@/utils/helper/reportGenerate";
 export default function Analysis() {
   const timestamp = useParams().timestamp;
 
-  const [data, setData] = useState(
-    combinedData.find((c) => c.timestamp === timestamp)?.data
+  const [data, setData] = useState<any>(
+    (combinedData as any[]).find((c: any) => c.timestamp === timestamp)?.data
   );
 
   if (timestamp === undefined) {

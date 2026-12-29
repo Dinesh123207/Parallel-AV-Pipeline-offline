@@ -25,7 +25,7 @@ const SymlinkPaths = () => {
           Remove Paths
         </div>
       )}
-      {PATHS.paths.map((p) => (
+      {(PATHS.paths as string[]).map((p: string) => (
         <div className=" hover:bg-purple-800 group rounded hover:text-white py-1 px-4 italic flex items-center justify-between transition">
           <div className="file-path">{p}</div>
           <button

@@ -15,7 +15,7 @@ interface PcDetailsComponentProps {
 
 export function PcDetailsComponent({
   selectedPc,
-  setSelectedPc,
+  setSelectedPc: _setSelectedPc,
 }: PcDetailsComponentProps) {
   const [folders, setFolders] = useState<string[]>(selectedPc?.folders || []);
 

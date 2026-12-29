@@ -2,7 +2,7 @@ import React from "react";
 
 type Props = {};
 
-const MautInfo = (props: Props) => {
+const MautInfo = (_props: Props) => {
   return (
     <div className=" w-full">
       <div className="text-2xl mt-6 font-bold text-white w-full flex flex-col pb-4">

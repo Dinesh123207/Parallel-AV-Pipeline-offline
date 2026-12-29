@@ -138,7 +138,7 @@ function ScanTable({
                 </tr>
               )}
               {datas.length !== 0 &&
-                datas.reverse().map((row, index) => {
+                [...datas].reverse().map((row: any, index: number) => {
                   const pcName = findPCNameByTimestamp(row.timestamp);
 
                   return (
