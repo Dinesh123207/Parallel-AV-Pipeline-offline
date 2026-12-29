@@ -1,4 +1,5 @@
 pub mod audit_chain;
+pub mod bundle;
 pub mod consensus;
 pub mod guardrails;
 pub mod hash_cache;
