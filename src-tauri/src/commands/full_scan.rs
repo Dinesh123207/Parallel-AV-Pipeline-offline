@@ -1,14 +1,21 @@
 use audit0::commands::button::scan;
+use audit0::utils::constants::vbox_credentials;
 use std::collections::HashMap;
 use std::env;
+#[cfg(windows)]
 use std::ffi::CString;
 use std::fs;
 use std::io::{BufReader, BufWriter};
+#[cfg(windows)]
 use std::os::windows::fs::symlink_dir;
+#[cfg(unix)]
+use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
-use std::process::Command; // Import Command to run shell commands
+use std::process::Command;
 use tauri::command;
+#[cfg(windows)]
 use winapi::um::fileapi::{GetDriveTypeA, GetLogicalDrives};
+#[cfg(windows)]
 use winapi::um::winbase::DRIVE_FIXED;
 
 // const SYMLINK_DIRECTORY: &str = "C:\\full_scan_symlinks"; // Directory to save symlinks
@@ -118,10 +125,22 @@ pub async fn scan_all_drives() -> Result<Vec<String>, String> {
 
     eprintln!("Running Full Scan. Please wait an eternity.......");
 
+    let (vbox_user, vbox_password) = vbox_credentials()?;
+
+    // share_symlink_folder() registers the transient share under `--name full-scan`
     let av_commands = vec![
-        r"VBoxManage guestcontrol Win1 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd /c MpCmdRun.exe -Scan -ScanType 3  -DisableRemediation -File \\VBOXSVR\full-scan-symlinks".to_string(),
-        r"VBoxManage guestcontrol Win3 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd /c ecls.exe \\VBOXSVR\full-scan-symlinks".to_string(),
-        r"VBoxManage guestcontrol Win2 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd /c clamscan.exe --recursive \\VBOXSVR\full-scan-symlinks".to_string(),
+        format!(
+            "VBoxManage guestcontrol Win1 run --username {} --password {} --exe cmd.exe -- cmd /c MpCmdRun.exe -Scan -ScanType 3 -DisableRemediation -File \\\\VBOXSVR\\full-scan",
+            vbox_user, vbox_password
+        ),
+        format!(
+            "VBoxManage guestcontrol Win3 run --username {} --password {} --exe cmd.exe -- cmd /c ecls.exe \\\\VBOXSVR\\full-scan",
+            vbox_user, vbox_password
+        ),
+        format!(
+            "VBoxManage guestcontrol Win2 run --username {} --password {} --exe cmd.exe -- cmd /c clamscan.exe --recursive \\\\VBOXSVR\\full-scan",
+            vbox_user, vbox_password
+        ),
     ];
 
     // Directly return the result of the scan function
@@ -133,6 +152,7 @@ pub async fn scan_all_drives() -> Result<Vec<String>, String> {
     scan_result
 }
 
+#[cfg(windows)]
 pub fn detect_drives() -> Result<Vec<String>, String> {
     let mut drives = Vec::new();
     let mask = unsafe { GetLogicalDrives() };
@@ -143,7 +163,8 @@ pub fn detect_drives() -> Result<Vec<String>, String> {
         if (mask & (1 << letter)) != 0 {
             // Create drive letter string (e.g., "C:\")
             let drive_letter = format!("{}:\\", (letter + 'A' as usize) as u8 as char);
-            let c_drive_letter = CString::new(drive_letter.clone()).unwrap();
+            let c_drive_letter = CString::new(drive_letter.clone())
+                .map_err(|e| format!("Invalid drive letter string: {}", e))?;
 
             // Call GetDriveTypeA with a C-style string
             let drive_type = unsafe { GetDriveTypeA(c_drive_letter.as_ptr()) };
@@ -162,6 +183,11 @@ pub fn detect_drives() -> Result<Vec<String>, String> {
     }
 
     Ok(drives)
+}
+
+#[cfg(not(windows))]
+pub fn detect_drives() -> Result<Vec<String>, String> {
+    Ok(vec!["/".to_string()])
 }
 
 fn create_symlink(target: &str, link: &PathBuf) -> Result<(), String> {
