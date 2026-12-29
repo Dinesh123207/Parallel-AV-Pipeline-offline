@@ -151,8 +151,15 @@ struct AntivirusLog {
 
 #[tauri::command]
 pub async fn has_internet() -> bool {
-    match reqwest::get("https://example.com").await {
-        Ok(_) => true,
+    let client = match reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(3))
+        .build()
+    {
+        Ok(c) => c,
+        Err(_) => return false,
+    };
+    match client.get("https://example.com").send().await {
+        Ok(resp) => resp.status().is_success(),
         Err(e) => {
             eprintln!("Internet check failed: {}", e);
             false
