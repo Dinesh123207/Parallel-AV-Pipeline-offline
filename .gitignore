@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+src-tauri/target/
+
+# Environment & secrets
+.env
+.env.local
+*.pem
+*.key
+
+# Logs & runtime temp files
+*.log
+full-scan-symlinks/
+symlinks/
+
+# OS files
+.DS_Store
+Thumbs.db

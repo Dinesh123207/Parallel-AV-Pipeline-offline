@@ -1,14 +1,15 @@
+// Configure VBOX_USER and VBOX_PASSWORD in your local environment (see .env.example).
 export const SCAN_COMMANDS = [
-  `VBoxManage guestcontrol Win1 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd /c MpCmdRun.exe -Scan -ScanType 3 -File \\\\VBOXSVR\\share -DisableRemediation`,
-  "VBoxManage guestcontrol Win3 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd /c ecls.exe \\\\VBOXSVR\\share",
-  "VBoxManage guestcontrol Win2 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd /c clamscan.exe --recursive \\\\VBOXSVR\\share",
+  `VBoxManage guestcontrol Win1 run --username <VBOX_USER> --password <VBOX_PASSWORD> --exe cmd.exe -- cmd /c MpCmdRun.exe -Scan -ScanType 3 -File \\\\VBOXSVR\\share -DisableRemediation`,
+  "VBoxManage guestcontrol Win3 run --username <VBOX_USER> --password <VBOX_PASSWORD> --exe cmd.exe -- cmd /c ecls.exe \\\\VBOXSVR\\share",
+  "VBoxManage guestcontrol Win2 run --username <VBOX_USER> --password <VBOX_PASSWORD> --exe cmd.exe -- cmd /c clamscan.exe --recursive \\\\VBOXSVR\\share",
 ];
 
 export const STARTUP_COMMANDS = [
-  "vboxmanage sharedfolder add Win1 --name share --hostpath C:\\Users\\ADMIN\\Desktop\\MAUT\\src-tauri\\symlinks --transient",
-  "vboxmanage sharedfolder add Win2 --name share --hostpath C:\\Users\\ADMIN\\Desktop\\MAUT\\src-tauri\\symlinks --transient",
-  "vboxmanage sharedfolder add Win3 --name share --hostpath C:\\Users\\ADMIN\\Desktop\\MAUT\\src-tauri\\symlinks --transient",
-  "vboxmanage sharedfolder add Win4 --name share --hostpath C:\\Users\\ADMIN\\Desktop\\MAUT\\src-tauri\\symlinks --transient",
+  "vboxmanage sharedfolder add Win1 --name share --hostpath <REPO_ROOT>\\src-tauri\\symlinks --transient",
+  "vboxmanage sharedfolder add Win2 --name share --hostpath <REPO_ROOT>\\src-tauri\\symlinks --transient",
+  "vboxmanage sharedfolder add Win3 --name share --hostpath <REPO_ROOT>\\src-tauri\\symlinks --transient",
+  "vboxmanage sharedfolder add Win4 --name share --hostpath <REPO_ROOT>\\src-tauri\\symlinks --transient",
 ];
 
 export const UPDATE_COMMANDS = {
@@ -16,34 +17,34 @@ export const UPDATE_COMMANDS = {
     {
       id: 1,
       antivirus: "Windows Defender",
-      command: "VBoxManage guestcontrol Win1 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd.exe /c C:\\Users\\vboxuser\\Downloads\\windows_defender_update.bat"
+      command: "VBoxManage guestcontrol Win1 run --username <VBOX_USER> --password <VBOX_PASSWORD> --exe cmd.exe -- cmd.exe /c C:\\Users\\vboxuser\\Downloads\\windows_defender_update.bat"
     },
     {
       id: 2,
       antivirus: "ESET Total Security",
-      command: "VBoxManage guestcontrol Win3 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd.exe /c C:\\Users\\vboxuser\\Downloads\\eset_update.bat"
+      command: "VBoxManage guestcontrol Win3 run --username <VBOX_USER> --password <VBOX_PASSWORD> --exe cmd.exe -- cmd.exe /c C:\\Users\\vboxuser\\Downloads\\eset_update.bat"
     },
     {
       id: 3,
       antivirus: "ClamAV",
-      command: "VBoxManage guestcontrol Win2 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd.exe /c C:\\Users\\vboxuser\\Downloads\\clamav_update.bat"
+      command: "VBoxManage guestcontrol Win2 run --username <VBOX_USER> --password <VBOX_PASSWORD> --exe cmd.exe -- cmd.exe /c C:\\Users\\vboxuser\\Downloads\\clamav_update.bat"
     }
   ],
   online: [
     {
       id: 1,
       antivirus: "Windows Defender",
-      command: "VBoxManage guestcontrol Win1 run --username vboxuser --password abcd79802 --exe cmd.exe -- /c MpCmdRun.exe -SignatureUpdate"
+      command: "VBoxManage guestcontrol Win1 run --username <VBOX_USER> --password <VBOX_PASSWORD> --exe cmd.exe -- /c MpCmdRun.exe -SignatureUpdate"
     },
     {
       id: 2,
       antivirus: "ESET Total Security",
-      command: "VBoxManage guestcontrol Win3 run --username vboxuser --password abcd79802 --exe cmd.exe -- /c ecls.exe /update"
+      command: "VBoxManage guestcontrol Win3 run --username <VBOX_USER> --password <VBOX_PASSWORD> --exe cmd.exe -- /c ecls.exe /update"
     },
     {
       id: 3,
       antivirus: "ClamAV",
-      command: "VBoxManage guestcontrol Win2 run --username vboxuser --password abcd79802 --exe cmd.exe -- /c freshclam.exe"
+      command: "VBoxManage guestcontrol Win2 run --username <VBOX_USER> --password <VBOX_PASSWORD> --exe cmd.exe -- /c freshclam.exe"
     }
   ]
 }
