@@ -18,7 +18,7 @@ interface ToastProps {
   };
 }
 
-const Layout = ({ scanning, responseTimestamp, showPopup }: LayoutProps) => {
+const Layout = ({ scanning: _scanning, responseTimestamp, showPopup }: LayoutProps) => {
   const [activeTab, setActiveTab] = useState<string>("dashboard");
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 

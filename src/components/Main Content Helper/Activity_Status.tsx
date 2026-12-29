@@ -58,7 +58,7 @@ export default function Activity_Status({ scanning, currScanningFolder }: { scan
         </div>
         {/* Dynamic Content */}
         <div>
-          {PATHS.paths.map((item, index) => (
+          {(PATHS.paths as string[]).map((item: string, index: number) => (
             <div
               key={index}
               className="flex justify-between items-center bg-secondary_bg-2 text-slate-200 py-2 px-3 w-full"

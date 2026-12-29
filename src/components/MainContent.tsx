@@ -33,7 +33,7 @@ export default function MainContent({ logData }: { logData: LogData }) {
 
     const intervals =
       scanning &&
-      TABS.map((tab, targetIndex) => {
+      TABS.map((_tab, targetIndex) => {
         return setInterval(() => {
           // Use the functional updater to ensure we always work with the latest state
           useAppStore.setState((state) => ({

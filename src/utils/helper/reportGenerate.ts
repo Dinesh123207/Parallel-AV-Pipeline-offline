@@ -20,7 +20,7 @@ export function parseThreadFiles(threadFiles: string[]): string[] {
 
 
 export function generateReport(timestamp: string): Blob | null {
-    const logData = combined.find((d: any) => d.timestamp === timestamp);
+    const logData = (combined as any[]).find((d: any) => d.timestamp === timestamp);
 
     if (!logData) {
         console.error(`No data found for timestamp: ${timestamp}`);
