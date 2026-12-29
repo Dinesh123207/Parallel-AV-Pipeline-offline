@@ -6,6 +6,7 @@ pub mod commands {
     pub mod logs_parser;
 }
 
+pub mod pipeline;
 pub mod share_state;
 
 pub mod utils {
