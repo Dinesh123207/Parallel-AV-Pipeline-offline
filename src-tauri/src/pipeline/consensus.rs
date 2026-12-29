@@ -143,14 +143,15 @@ mod tests {
     use super::*;
 
     fn mk(engine: &str, level: VerdictLevel) -> EngineVerdict {
+        let signature = if matches!(level, VerdictLevel::Malicious) {
+            Some(format!("{}.Sig", engine))
+        } else {
+            None
+        };
         EngineVerdict {
             engine: engine.to_string(),
             level,
-            signature: if matches!(level, VerdictLevel::Malicious) {
-                Some(format!("{}.Sig", engine))
-            } else {
-                None
-            },
+            signature,
             elapsed_ms: 10,
         }
     }
