@@ -24,7 +24,7 @@
     "@tauri-apps/api": "^1.6.0",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
-    "highcharts": "^11.4.8",
+    "highcharts": "^12.4.0",
     "highcharts-react-official": "^3.2.1",
     "jspdf": "^2.5.2",
     "lucide-react": "^0.437.0",
