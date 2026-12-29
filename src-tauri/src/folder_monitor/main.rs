@@ -1,4 +1,5 @@
 use audit0::commands::button::{execute_commands, scan};
+use audit0::utils::constants::vbox_credentials;
 use futures::{SinkExt, StreamExt};
 use notify::{Event, RecommendedWatcher, RecursiveMode, Watcher};
 use serde_json::Value;
@@ -215,18 +216,32 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         // Send the payload via WebSocket after results are fully fetched
                         write.send(Message::text(payload)).await?;
 
-                        let av_commands = vec![
-                            r"VBoxManage guestcontrol Win1 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd /c MpCmdRun.exe -Scan -ScanType 3  -DisableRemediation -File \\VBOXSVR\share",
-                            r"VBoxManage guestcontrol Win3 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd /c ecls.exe \\VBOXSVR\share",
-                            r"VBoxManage guestcontrol Win2 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd /c clamscan.exe --recursive --disable-cache \\VBOXSVR\share",
-                            r"VBoxManage guestcontrol Win4 run --username vboxuser --password abcd79802 --exe cmd.exe -- cmd.exe /c avp.com scan \\VBOXSVR\share",
-                        ];
+                        let (vbox_user, vbox_password) = match vbox_credentials() {
+                            Ok(creds) => creds,
+                            Err(err) => {
+                                eprintln!("Missing VM credentials: {}", err);
+                                continue;
+                            }
+                        };
 
-                        // Append the change directory path to the AV commands
-                        let av_commands = av_commands
-                            .iter()
-                            .map(|cmd| format!("{}\\{}", cmd, uuid))
-                            .collect::<Vec<String>>();
+                        let av_commands = vec![
+                            format!(
+                                "VBoxManage guestcontrol Win1 run --username {} --password {} --exe cmd.exe -- cmd /c MpCmdRun.exe -Scan -ScanType 3 -DisableRemediation -File \\\\VBOXSVR\\share\\{}",
+                                vbox_user, vbox_password, uuid
+                            ),
+                            format!(
+                                "VBoxManage guestcontrol Win3 run --username {} --password {} --exe cmd.exe -- cmd /c ecls.exe \\\\VBOXSVR\\share\\{}",
+                                vbox_user, vbox_password, uuid
+                            ),
+                            format!(
+                                "VBoxManage guestcontrol Win2 run --username {} --password {} --exe cmd.exe -- cmd /c clamscan.exe --recursive --disable-cache \\\\VBOXSVR\\share\\{}",
+                                vbox_user, vbox_password, uuid
+                            ),
+                            format!(
+                                "VBoxManage guestcontrol Win4 run --username {} --password {} --exe cmd.exe -- cmd.exe /c avp.com scan \\\\VBOXSVR\\share\\{}",
+                                vbox_user, vbox_password, uuid
+                            ),
+                        ];
 
                         println!("Scanning with AV commands: {:?}", av_commands);
                         // Run the scan function asynchronously
@@ -234,9 +249,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                             Ok(final_results) => {
                                 // Simulate broadcasting the `scan_complete` event
                                 eprintln!("result: {:?}", final_results);
+                                let ts = final_results.get(4).map(String::as_str).unwrap_or("");
+                                let ts_json = serde_json::to_string(ts).unwrap_or_else(|_| "\"\"".to_string());
                                 let payload = format!(
                                     r#"{{"event": "scan_complete", "timestamp": {}}}"#,
-                                    serde_json::to_string(&final_results[4]).unwrap()
+                                    ts_json
                                 );
 
                                 // Send the payload via WebSocket after results are fully fetched
