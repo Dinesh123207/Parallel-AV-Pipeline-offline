@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./assets/readme-hero.svg" width="100%" alt="Parallel-AV-Pipeline-offline — Project Banner" />
+</p>
+
 # Parallel AV Pipeline (Offline)
 
 ## Detailed Summary
