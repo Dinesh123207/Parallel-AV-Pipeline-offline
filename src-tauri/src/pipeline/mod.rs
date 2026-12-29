@@ -1,3 +1,4 @@
+pub mod audit_chain;
 pub mod consensus;
 pub mod hash_cache;
 pub mod heuristics;
