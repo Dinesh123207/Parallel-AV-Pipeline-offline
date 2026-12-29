@@ -30,7 +30,7 @@ futures-util = "0.3"
 once_cell = "1.10.0"
 reqwest = {version = "0.12.9", features = ["rustls-tls", "blocking"] }
 lazy_static = "1.4"
-warp = "0.3"
+warp = "0.4"
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]
