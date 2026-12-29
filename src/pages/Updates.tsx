@@ -90,6 +90,8 @@ function AV_Selector() {
     }, 5000); // 3 seconds delay
   };
 
+  const lastUpdateTimestamp = (UPDATE_LOGS as any[])[UPDATE_LOGS.length - 1]?.timestamp;
+
   return (
     <div className="p-4 bg-secondary_bg-1 rounded-lg shadow-md">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between space-y-4 sm:space-y-0 sm:space-x-4">
@@ -97,14 +99,9 @@ function AV_Selector() {
           <div className="font-semibold text-lg">
             Check For Updates:{" "}
             <span className="text-sm font-thin text-slate-400">
-              (Last updated on:{" "}
-              {parseTimestampTime(
-                UPDATE_LOGS[UPDATE_LOGS.length - 1].timestamp
-              )}{" "}
-              {parseTimestampDate(
-                UPDATE_LOGS[UPDATE_LOGS.length - 1].timestamp
-              )}
-              )
+              {lastUpdateTimestamp
+                ? `(Last updated on: ${parseTimestampTime(lastUpdateTimestamp)} ${parseTimestampDate(lastUpdateTimestamp)})`
+                : "(Never updated)"}
             </span>
           </div>
           <div>
