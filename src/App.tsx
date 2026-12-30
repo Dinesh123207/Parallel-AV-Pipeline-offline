@@ -6,7 +6,7 @@ import View_Logs from "./pages/View_Logs";
 import Threat_Protection from "./pages/Threat_Protection";
 import Updates from "./pages/Updates";
 import Report from "./pages/Report";
-import AV_Details from "./pages/Report";
+import AV_Details from "./pages/AV_Details";
 import Analysis from "./pages/Analysis";
 import Network from "./pages/Network";
 import { toast, Toaster } from "sonner";
@@ -42,43 +42,78 @@ function App() {
   }
   const [logData, setLogData] = useState<LogData>({ dirs: [], storage: "", uuid: "" });
 
+  useEffect(() => {
+    let disposed = false;
+    let scanResetTimer: ReturnType<typeof setTimeout> | undefined;
+    const unlisteners: Array<() => void> = [];
 
-  listen<{ uuid: string }>("scan_started", (event) => {
-    setCurrScanningFolder(event.payload.uuid);
-    setScanning(true);
-    setShowPopup(event.event);
-    console.log("Scan started event received...");
-  });
+    const register = async () => {
+      try {
+        const u1 = await listen<{ uuid: string }>("scan_started", (event) => {
+          setCurrScanningFolder(event.payload.uuid);
+          setScanning(true);
+          setShowPopup(event.event);
+        });
+        if (disposed) u1();
+        else unlisteners.push(u1);
 
-  listen<{ timestamp: string }>("scan_completed", (event) => {
-    setResponseTimestamp(event.payload.timestamp);
-    console.log("Scan complete event received:", event.payload.timestamp);
-    setIsCompleted(true);
-    setTimeout(() => {
-      setScanning(false);
-      setShowPopup(event.event);
-    }, 2000);
-  });
+        const u2 = await listen<{ timestamp: string }>("scan_completed", (event) => {
+          setResponseTimestamp(event.payload.timestamp);
+          setIsCompleted(true);
+          if (scanResetTimer) clearTimeout(scanResetTimer);
+          scanResetTimer = setTimeout(() => {
+            setScanning(false);
+            setShowPopup(event.event);
+          }, 2000);
+        });
+        if (disposed) u2();
+        else unlisteners.push(u2);
 
-  listen<{ name: string }>("network_scan_started", (e) => {
-    setNetworkScanning(true);
-    setNetworkPcScanning(e.payload.name);
-    toast.message("Network Scan started.", {
-      description: "Scanning of network PC is started.",
-      duration: 3000,
-    });
-  });
+        const u3 = await listen<{ name: string }>("network_scan_started", (e) => {
+          setNetworkScanning(true);
+          setNetworkPcScanning(e.payload.name);
+          toast.message("Network Scan started.", {
+            description: `Scanning of network PC (${e.payload.name}) has started.`,
+            duration: 3000,
+          });
+        });
+        if (disposed) u3();
+        else unlisteners.push(u3);
 
-  listen("network_scan_completed", (event: any) => {
-    console.log(event.payload.timestamp);
-    setNetworkScanning(false);
-    updatePCLog(event.payload.pcName, event.payload.timestamp);
-    toast.message("Network Scan completed.", {
-      description: "Scanning of network pc is started.",
-      duration: 3000,
-      //change here the function of onclick
-    });
-  });
+        const u4 = await listen<{ pcName: string; timestamp: string }>(
+          "network_scan_completed",
+          (event) => {
+            setNetworkScanning(false);
+            updatePCLog(event.payload.pcName, event.payload.timestamp);
+            toast.message("Network Scan completed.", {
+              description: `Scanning of network PC (${event.payload.pcName}) completed.`,
+              duration: 3000,
+            });
+          }
+        );
+        if (disposed) u4();
+        else unlisteners.push(u4);
+      } catch (err) {
+        console.warn("Tauri event listeners unavailable (non-desktop mode):", err);
+      }
+    };
+
+    void register();
+
+    return () => {
+      disposed = true;
+      if (scanResetTimer) clearTimeout(scanResetTimer);
+      unlisteners.forEach((unlisten) => unlisten());
+    };
+  }, [
+    setCurrScanningFolder,
+    setIsCompleted,
+    setNetworkPcScanning,
+    setNetworkScanning,
+    setResponseTimestamp,
+    setScanning,
+    setShowPopup,
+  ]);
 
   useEffect(() => {
     const ws = new WebSocket("ws://127.0.0.1:8008");
@@ -88,19 +123,20 @@ function App() {
     };
 
     ws.onmessage = (event) => {
-      console.log(event.data);
-      const data = JSON.parse(event.data);
-      setIsCompleted(false);
-      if (data.event === "scan_started") {
-        setCurrScanningFolder(data.data.uuid);
-        setScanning(true);
-        setShowPopup(data.event);
-        setLogData(data.data);
-        console.log("Scan started event received...");
-      } else if (data.event === "scan_complete") {
-        setResponseTimestamp(data.timestamp);
-        // console.log("Scan complete event received:", data.timestamp);
-        setIsCompleted(true);
+      try {
+        const data = JSON.parse(String(event.data));
+        setIsCompleted(false);
+        if (data?.event === "scan_started" && data?.data) {
+          setCurrScanningFolder(data.data.uuid);
+          setScanning(true);
+          setShowPopup(data.event);
+          setLogData(data.data);
+        } else if (data?.event === "scan_complete") {
+          setResponseTimestamp(data.timestamp);
+          setIsCompleted(true);
+        }
+      } catch (err) {
+        console.warn("Ignoring malformed WebSocket payload:", err);
       }
     };
 
@@ -115,7 +151,7 @@ function App() {
     return () => {
       ws.close();
     };
-  }, []);
+  }, [setCurrScanningFolder, setIsCompleted, setResponseTimestamp, setScanning, setShowPopup]);
 
   return (
     <>
