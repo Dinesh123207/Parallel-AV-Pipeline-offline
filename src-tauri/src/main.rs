@@ -107,6 +107,13 @@ async fn main() {
             commands::pipeline_cmd::quarantine_file,
             commands::pipeline_cmd::quarantine_restore,
             commands::pipeline_cmd::quarantine_purge,
+            commands::pipeline_cmd::audit_list,
+            commands::pipeline_cmd::audit_append,
+            commands::pipeline_cmd::audit_verify,
+            commands::pipeline_cmd::export_sarif_report,
+            commands::pipeline_cmd::get_default_guardrails,
+            commands::pipeline_cmd::evaluate_guardrails,
+            commands::pipeline_cmd::verify_offline_bundle,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

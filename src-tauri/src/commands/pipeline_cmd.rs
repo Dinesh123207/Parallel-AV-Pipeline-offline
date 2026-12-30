@@ -1,14 +1,19 @@
+use audit0::pipeline::audit_chain::{AuditChain, AuditEvent};
+use audit0::pipeline::bundle::{load_manifest_json, verify_bundle, BundleVerification};
 use audit0::pipeline::consensus::{
     default_weights, evaluate_consensus, ConsensusResult, ConsensusStrategy, EngineVerdict,
 };
+use audit0::pipeline::guardrails::{evaluate_file_policy, GuardrailPolicy, PolicyDecision};
 use audit0::pipeline::hash_cache::sha256_file;
 use audit0::pipeline::heuristics::{inspect_bytes, HeuristicReport};
 use audit0::pipeline::quarantine::{QuarantineRecord, QuarantineVault};
 use audit0::pipeline::rules::{builtin_rules, scan_bytes_with_rules, RuleMatch, StaticRule};
+use audit0::pipeline::sarif::{build_sarif_report_with_options, SarifFinding};
 use chrono::Utc;
 use serde::Serialize;
 use std::fs;
 use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 const MAX_INLINE_TRIAGE_BYTES: u64 = 50 * 1024 * 1024; // 50 MiB cap for in-memory heuristic/IOC triage
 
@@ -19,6 +24,20 @@ pub struct OfflineTriageReport {
     pub size_bytes: u64,
     pub heuristics: HeuristicReport,
     pub rule_matches: Vec<RuleMatch>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct AuditVerifyResult {
+    pub valid: bool,
+    pub verified_events: usize,
+    pub error: Option<String>,
+}
+
+fn load_or_new_chain(chain_path: &Path) -> Result<AuditChain, String> {
+    if !chain_path.exists() {
+        return Ok(AuditChain::new());
+    }
+    AuditChain::load_json(chain_path)
 }
 
 #[tauri::command]
@@ -114,4 +133,87 @@ pub fn quarantine_restore(
 #[tauri::command]
 pub fn quarantine_purge(vault_dir: String, id: String) -> Result<(), String> {
     QuarantineVault::new(vault_dir).purge(&id)
+}
+
+#[tauri::command]
+pub fn audit_list(chain_path: String) -> Result<Vec<AuditEvent>, String> {
+    Ok(load_or_new_chain(Path::new(&chain_path))?.events)
+}
+
+#[tauri::command]
+pub fn audit_append(
+    chain_path: String,
+    event_type: String,
+    target: String,
+    disposition: String,
+    details: String,
+) -> Result<AuditEvent, String> {
+    let path = Path::new(&chain_path);
+    let mut chain = load_or_new_chain(path)?;
+    let event = chain
+        .append(Utc::now().to_rfc3339(), event_type, target, disposition, details)
+        .clone();
+    chain.save_json(path)?;
+    Ok(event)
+}
+
+#[tauri::command]
+pub fn audit_verify(chain_path: String) -> Result<AuditVerifyResult, String> {
+    let chain = load_or_new_chain(Path::new(&chain_path))?;
+    match chain.verify_chain() {
+        Ok(count) => Ok(AuditVerifyResult {
+            valid: true,
+            verified_events: count,
+            error: None,
+        }),
+        Err(err) => Ok(AuditVerifyResult {
+            valid: false,
+            verified_events: 0,
+            error: Some(err),
+        }),
+    }
+}
+
+#[tauri::command]
+pub fn export_sarif_report(
+    tool_version: String,
+    findings: Vec<SarifFinding>,
+    include_clean: Option<bool>,
+) -> serde_json::Value {
+    build_sarif_report_with_options(&tool_version, &findings, include_clean.unwrap_or(false))
+}
+
+#[tauri::command]
+pub fn get_default_guardrails() -> GuardrailPolicy {
+    GuardrailPolicy::default()
+}
+
+#[tauri::command]
+pub fn evaluate_guardrails(
+    filename: String,
+    size_bytes: u64,
+    archive_depth: u32,
+    policy: Option<GuardrailPolicy>,
+) -> PolicyDecision {
+    let active_policy = policy.unwrap_or_default();
+    evaluate_file_policy(&filename, size_bytes, archive_depth, &active_policy)
+}
+
+#[tauri::command]
+pub fn verify_offline_bundle(
+    bundle_root: String,
+    manifest_path: String,
+    max_age_days: Option<u64>,
+) -> Result<BundleVerification, String> {
+    let manifest = load_manifest_json(Path::new(&manifest_path))?;
+    let now_sec = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    Ok(verify_bundle(
+        Path::new(&bundle_root),
+        &manifest,
+        now_sec,
+        max_age_days.unwrap_or(30),
+    ))
 }
