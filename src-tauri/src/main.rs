@@ -99,6 +99,10 @@ async fn main() {
             commands::network::scan_network_pc,
             commands::update::update_antivirus,
             commands::update::has_internet,
+            commands::pipeline_cmd::compute_file_sha256,
+            commands::pipeline_cmd::list_static_rules,
+            commands::pipeline_cmd::inspect_file_offline,
+            commands::pipeline_cmd::evaluate_scan_consensus,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

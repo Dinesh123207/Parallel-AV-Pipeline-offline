@@ -5,4 +5,5 @@ pub mod json_log_generator;
 pub mod logs;
 pub mod logs_parser;
 pub mod network;
+pub mod pipeline_cmd;
 pub mod update;
