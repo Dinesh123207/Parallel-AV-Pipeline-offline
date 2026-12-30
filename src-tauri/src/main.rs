@@ -103,6 +103,10 @@ async fn main() {
             commands::pipeline_cmd::list_static_rules,
             commands::pipeline_cmd::inspect_file_offline,
             commands::pipeline_cmd::evaluate_scan_consensus,
+            commands::pipeline_cmd::quarantine_list,
+            commands::pipeline_cmd::quarantine_file,
+            commands::pipeline_cmd::quarantine_restore,
+            commands::pipeline_cmd::quarantine_purge,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
