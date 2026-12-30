@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { UPDATE_COMMANDS } from "@/utils/constants";
 import OutletWrapper from "@/components/WrapperComponent/OutletWrapper";
 import AV_Status from "@/components/Helper Components/AV_Status";
-import ButtonWrapper from "@/components/WrapperComponent/ButtonWrapper";
 import { invoke } from "@tauri-apps/api/tauri";
 import { toast } from "sonner";
 import {
@@ -22,12 +21,12 @@ import { Button } from "@/components/ui/button";
 type Log = {
   antivirus: string;
   status: string;
-  update_type: string; // Accept any string
+  update_type: string;
 };
 
 type Data = {
-  timestamp: string; // Timestamp of the update
-  logs: Log[]; // Array of log entries
+  timestamp: string;
+  logs: Log[];
 };
 
 export default function Updates() {
@@ -52,45 +51,49 @@ function AV_Selector() {
 
   const handleInstall = async () => {
     setIsLoading(true);
-    const hasInternet = await invoke("has_internet");
-    if (hasInternet) {
-      toast.message("Updating Online", {
-        duration: 3000,
-        description:
-          "Machine is connected to internet. Updates being downloaded  ",
-        className: "bg-primary-1",
-      });
-    } else {
-      toast.message("Updating Offline", {
-        duration: 3000,
-        description:
-          "Machine is not connected to internet. Updating Antivirus offline.",
-        className: "bg-primary-1",
-      });
-    }
+    try {
+      const hasInternet = await invoke<boolean>("has_internet");
+      if (hasInternet) {
+        toast.message("Updating Online", {
+          duration: 3000,
+          description: "Machine is connected to internet. Updates being downloaded.",
+          className: "bg-primary-1",
+        });
+      } else {
+        toast.message("Updating Offline", {
+          duration: 3000,
+          description: "Machine is not connected to internet. Updating Antivirus offline.",
+          className: "bg-primary-1",
+        });
+      }
 
-    const filteredCommands = UPDATE_COMMANDS[hasInternet ? "online" : "offline"]
-      .filter((cmd) => selectedAV.includes(cmd.antivirus))
-      .map((cmd) => cmd.command);
+      const filteredCommands = UPDATE_COMMANDS[hasInternet ? "online" : "offline"]
+        .filter((cmd) => selectedAV.includes(cmd.antivirus))
+        .map((cmd) => cmd.command);
 
-    const res = await invoke("update_antivirus", {
-      command: filteredCommands,
-      antivirusNames: selectedAV,
-      logFilePath: "../logs/update_logs.json",
-      updateType: hasInternet ? "online" : "offline",
-    });
-    setTimeout(() => {
-      setIsLoading(false);
+      await invoke("update_antivirus", {
+        command: filteredCommands,
+        antivirusNames: selectedAV,
+        logFilePath: "../logs/update_logs.json",
+        updateType: hasInternet ? "online" : "offline",
+      });
       toast.message("Update Completed", {
         description: hasInternet
           ? "Updates downloaded and installed successfully."
           : "Updates installed successfully. Please check your machine's logs for more details.",
         className: "bg-primary-1",
       });
-    }, 5000); // 3 seconds delay
+    } catch (err) {
+      toast.error("Update failed", {
+        description: String(err),
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const lastUpdateTimestamp = (UPDATE_LOGS as any[])[UPDATE_LOGS.length - 1]?.timestamp;
+  const typedLogs = UPDATE_LOGS as Data[];
+  const lastUpdateTimestamp = typedLogs[typedLogs.length - 1]?.timestamp;
 
   return (
     <div className="p-4 bg-secondary_bg-1 rounded-lg shadow-md">
@@ -100,7 +103,7 @@ function AV_Selector() {
             Check For Updates:{" "}
             <span className="text-sm font-thin text-slate-400">
               {lastUpdateTimestamp
-                ? `(Last updated on: ${parseTimestampTime(lastUpdateTimestamp)} ${parseTimestampDate(lastUpdateTimestamp)})`
+                ? `(Last updated on: ${parseTimestampDate(lastUpdateTimestamp)} ${parseTimestampTime(lastUpdateTimestamp)})`
                 : "(Never updated)"}
             </span>
           </div>
@@ -136,33 +139,41 @@ function Update_History() {
     </div>
   );
 }
+
 const UpdateHistoryAccordion = () => {
   const [updateLogs, setUpdateLogs] = useState<Data[]>([]);
 
   useEffect(() => {
-    setUpdateLogs(UPDATE_LOGS.reverse());
-  }, [UPDATE_LOGS]);
+    setUpdateLogs([...(UPDATE_LOGS as Data[])].reverse());
+  }, []);
+
+  if (updateLogs.length === 0) {
+    return (
+      <div className="p-4 bg-secondary_bg-1 text-sm text-slate-400">
+        No update history recorded yet.
+      </div>
+    );
+  }
+
   return (
     <div className="overflow-y-auto max-h-[50dvh] bg-secondary_bg-1 custom-scrollbar">
       <Accordion type="multiple" className="w-full">
         {updateLogs.map((row, index) => (
-          <AccordionItem key={index} value={`row-${index}`}>
+          <AccordionItem key={`${row.timestamp}-${index}`} value={`row-${index}`}>
             <AccordionTrigger className="hover:bg-primary-1/10 border border-slate-100/10 transition w-full flex items-center gap-3 px-2 py-3 text-sm">
-              {/* Applied 'text-sm' for smaller font size */}
-
               <div className="flex">
-                Update Status :: Date: {parseTimestampTime(row.timestamp)} Time:{" "}
-                {parseTimestampDate(row.timestamp)}
+                Update Status :: Date: {parseTimestampDate(row.timestamp)} Time:{" "}
+                {parseTimestampTime(row.timestamp)}
               </div>
             </AccordionTrigger>
             <AccordionContent className="border border-slate-100/10 bg-secondary_bg-2 p-4">
               <div className="text-sm text-slate-300 flex gap-2 flex-col">
                 {row.logs.map((log, idx) => (
-                  <div className="  ">
+                  <div key={`${log.antivirus}-${idx}`}>
                     <p className="font-semibold underline">
-                      {log.antivirus} ::
+                      {log.antivirus} ({log.update_type || "unknown"}) ::
                     </p>{" "}
-                    {row.logs[idx].antivirus} is up to date.
+                    {log.status || "No status reported."}
                   </div>
                 ))}
               </div>
