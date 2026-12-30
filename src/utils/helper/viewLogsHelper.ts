@@ -1,19 +1,22 @@
 export function parseTimestampDate(timestamp: string): string {
   const dateObj = new Date(timestamp);
+  if (Number.isNaN(dateObj.getTime())) {
+    return "N/A";
+  }
 
-  // Extract date components
   const year = dateObj.getFullYear();
-  const month = String(dateObj.getMonth() + 1).padStart(2, "0"); // Months are 0-indexed
+  const month = String(dateObj.getMonth() + 1).padStart(2, "0");
   const day = String(dateObj.getDate()).padStart(2, "0");
-
-  // Return date and time separately
 
   return `${day}-${month}-${year}`;
 }
 
 export function parseTimestampTime(timestamp: string): string {
   const dateObj = new Date(timestamp);
-  // Extract time components
+  if (Number.isNaN(dateObj.getTime())) {
+    return "N/A";
+  }
+
   const hours = String(dateObj.getHours()).padStart(2, "0");
   const minutes = String(dateObj.getMinutes()).padStart(2, "0");
   const seconds = String(dateObj.getSeconds()).padStart(2, "0");
@@ -26,7 +29,7 @@ export function handleQuarantine<T extends HTMLElement>(
   file: string
 ) {
   e.stopPropagation();
-  console.log("quarantine this file", file);
+  console.log("Quarantine requested for file:", file);
 }
 
 export function handleRemove<T extends HTMLElement>(
@@ -34,7 +37,7 @@ export function handleRemove<T extends HTMLElement>(
   file: string
 ) {
   e.stopPropagation();
-  console.log("quarantine this file", file);
+  console.log("Remove requested for file:", file);
 }
 
 type PathMapping = Record<string, string>;
@@ -45,27 +48,19 @@ export function mapThreatFiles(
 ): string[] {
   return threatFiles
     .map((filePath: string) => {
-      // Normalize the input to handle different case styles
       const normalizedPath = filePath.toString().replace(/\\\\/g, "\\").toLowerCase();
-
-      // Extract UUID and file part
       const match = normalizedPath.match(/\\vboxsvr\\share\\([^\\]+)\\(.+)/);
       if (!match) {
-        return null; // Return null for unmatched paths
+        return null;
       }
 
       const [, uuid, fileName] = match;
-
-      // Map UUID to corresponding path
       const basePath = pathMapping[uuid];
       if (!basePath) {
-        return null; // Return null if UUID isn't in the mapping
+        return null;
       }
 
-      console.log(`${basePath}\\${fileName}`);
-
-      // Return the full mapped path
       return `${basePath}\\${fileName}`;
     })
-    .filter((path): path is string => path !== null); // Filter out null values
+    .filter((path): path is string => path !== null);
 }
