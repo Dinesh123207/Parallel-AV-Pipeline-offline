@@ -1,7 +1,5 @@
 use audit0::commands::button::scan;
-use audit0::share_state::CLIENTS;
 use audit0::utils::constants::vbox_credentials;
-use futures::StreamExt;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 use std::collections::HashMap;
@@ -10,7 +8,6 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use tauri::{api::dialog::FileDialogBuilder, command};
-use tungstenite::protocol::Message;
 use uuid::Uuid;
 
 #[derive(Serialize, Deserialize, Debug)]
