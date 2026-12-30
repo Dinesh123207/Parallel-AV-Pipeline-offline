@@ -1,4 +1,4 @@
-use audit0::commands::button::{execute_commands, scan};
+use audit0::commands::button::scan;
 use audit0::utils::constants::vbox_credentials;
 use futures::{SinkExt, StreamExt};
 use notify::{Event, RecommendedWatcher, RecursiveMode, Watcher};

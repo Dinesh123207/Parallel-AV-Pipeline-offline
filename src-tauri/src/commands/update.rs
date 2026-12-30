@@ -5,14 +5,6 @@ use std::io::Write;
 use std::process::Command;
 use tauri::async_runtime::spawn_blocking;
 
-#[derive(Serialize, Deserialize)]
-struct LogEntry {
-    timestamp: String,
-    antivirus: String,
-    status: String,
-    update_type: String,
-}
-
 /// Executes a single command
 pub fn exec_command(command: String) -> Result<String, String> {
     let args: Vec<&str> = command.split_whitespace().collect();
@@ -118,6 +110,14 @@ pub async fn update_antivirus(
     // Serialize the updated log data
     let updated_log_json = serde_json::to_string_pretty(&existing_logs)
         .map_err(|e| format!("Failed to serialize log data to JSON: {}", e))?;
+
+    // Ensure parent directory exists before writing update logs
+    if let Some(parent) = std::path::Path::new(&log_file_path).parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("Failed to create log directory: {}", e))?;
+        }
+    }
 
     // Write the updated log data back to the file
     let mut file = OpenOptions::new()
