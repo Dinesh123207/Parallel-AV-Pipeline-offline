@@ -3,7 +3,9 @@ use audit0::pipeline::consensus::{
 };
 use audit0::pipeline::hash_cache::sha256_file;
 use audit0::pipeline::heuristics::{inspect_bytes, HeuristicReport};
+use audit0::pipeline::quarantine::{QuarantineRecord, QuarantineVault};
 use audit0::pipeline::rules::{builtin_rules, scan_bytes_with_rules, RuleMatch, StaticRule};
+use chrono::Utc;
 use serde::Serialize;
 use std::fs;
 use std::path::Path;
@@ -81,4 +83,35 @@ pub fn evaluate_scan_consensus(
         },
     };
     evaluate_consensus(&verdicts, &chosen)
+}
+
+#[tauri::command]
+pub fn quarantine_list(vault_dir: String) -> Result<Vec<QuarantineRecord>, String> {
+    QuarantineVault::new(vault_dir).list()
+}
+
+#[tauri::command]
+pub fn quarantine_file(
+    vault_dir: String,
+    source_path: String,
+    triggers: Vec<String>,
+) -> Result<QuarantineRecord, String> {
+    let ts = Utc::now().to_rfc3339();
+    QuarantineVault::new(vault_dir).quarantine(Path::new(&source_path), triggers, ts)
+}
+
+#[tauri::command]
+pub fn quarantine_restore(
+    vault_dir: String,
+    id: String,
+    dest_override: Option<String>,
+) -> Result<String, String> {
+    let dest = dest_override.as_deref().map(Path::new);
+    let restored = QuarantineVault::new(vault_dir).restore(&id, dest)?;
+    Ok(restored.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+pub fn quarantine_purge(vault_dir: String, id: String) -> Result<(), String> {
+    QuarantineVault::new(vault_dir).purge(&id)
 }
